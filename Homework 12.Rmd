@@ -1,0 +1,89 @@
+---
+title: "Homework 12"
+author: "Anna Weiss"
+date: "4/22/2026"
+output: 
+  html_document:
+    code_folding: hide
+---
+
+```{r setup, include=FALSE, warning=FALSE, message=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+library(dplyr)
+library(tidyr)
+library(knitr)
+library(palmerpenguins)
+library(readxl)
+library(writexl)
+library(DBI)
+library(dbplyr)
+library(duckdb)
+library(ggplot2)
+```
+
+
+
+### Penguin Excel Spreadsheet
+
+```{r}
+penguins_torgersen <- read_excel("penguins.xlsx",
+sheet = "Torgersen Island", na = "NA")
+
+penguins_biscoe <- read_excel("penguins.xlsx",
+sheet = "Biscoe Island", na = "NA")
+
+penguins_dream <- read_excel("penguins.xlsx",
+sheet = "Dream Island", na = "NA")
+
+```
+
+^[Question 1]
+
+```{r}
+combined_penguins <- bind_rows(penguins_torgersen, penguins_biscoe, 
+                               penguins_dream)
+combined_penguins %>% head(n=6)  %>% kable()
+```
+[Question 2]
+
+```{r}
+ggplot(combined_penguins, aes(x=bill_depth_mm, y=bill_length_mm, 
+                              color = species)) +
+  geom_point() +
+  facet_wrap(~island) +
+  theme_bw() +
+  labs(x = "Bill Depth", y = "Bill Length", title = "Comparing Bill Depth and 
+       Length Across Species, Split by Home Island")
+```
+
+^[Question 3]
+
+```{r}
+combined_penguins %>% 
+  group_by(species) %>%
+  summarize(Ave_Body_Mass = mean(body_mass_g, na.rm=TRUE)) %>%
+  kable()
+```
+
+^[Question 4]
+
+### Pengiun Database
+```{r}
+con <- dbConnect(duckdb())
+
+dbWriteTable(con, "combined_penguins_db", combined_penguins)
+
+con %>% dbReadTable("combined_penguins_db") %>% as_tibble() %>% head(n=6) %>% kable()
+```
+
+^[Question 1, 2]
+
+```{r}
+penguins_db <- tbl(con, "combined_penguins_db")
+penguins_db %>%
+  group_by(species) %>%
+  summarize(Ave_Body_Mass = mean(body_mass_g, na.rm=TRUE)) %>%
+  show_query()
+```
+
+^[Question 3, 4]
